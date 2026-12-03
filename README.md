@@ -65,6 +65,7 @@ background.js   toolbar icon toggle, header-rule cleanup
 content.js      runs only inside the device frames: reports URL, theme colour and the Ctrl key
 viewer.html     the canvas, device frames and panel
 viewer.js       pan and zoom, focus mode, navigation sync, screenshots
+icons/          toolbar and store icons (16, 32, 48, 128 px)
 ```
 
 ---
