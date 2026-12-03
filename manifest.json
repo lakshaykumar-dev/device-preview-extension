@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "Device Preview",
+  "version": "1.0.0",
+  "description": "View the current site on a laptop, tablet and phone side by side on a zoomable canvas.",
+  "permissions": ["declarativeNetRequest", "clipboardWrite"],
+  "host_permissions": ["<all_urls>"],
+  "background": { "service_worker": "background.js" },
+  "action": { "default_title": "Open in Device Preview" },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"],
+      "all_frames": true,
+      "run_at": "document_start"
+    }
+  ]
+}

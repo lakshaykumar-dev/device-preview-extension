@@ -1,0 +1,155 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Device Preview</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; font: 13px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; color: #1f1f1f; }
+
+  /* Floating tool panel (right side) */
+  #panel { position: fixed; right: 16px; top: 50%; transform: translateY(-50%); z-index: 2;
+    display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px;
+    background: #fff; border: 1px solid #ddd; border-radius: 12px; box-shadow: 0 6px 20px rgba(0,0,0,.12); }
+  #panel button { width: 36px; height: 36px; padding: 0; display: grid; place-items: center;
+    border: 0; border-radius: 8px; background: transparent; color: #333; cursor: pointer; }
+  #panel button:hover { background: #f0f0f0; }
+  #panel button.on { background: #1f1f1f; color: #fff; }
+
+  /* Focus mode: one device at a time, filling the window */
+  #stage.focus .device:not(.active) { display: none; }
+
+  /* Screenshot button (top-left of each device) + toast */
+  .device { position: relative; }
+  .shot { position: absolute; left: 0; top: 0; width: 48px; height: 48px; display: grid; place-items: center;
+    border: 1px solid #d6d6d6; border-radius: 12px; background: #fff; color: #333; cursor: pointer; }
+  .shot:hover { background: #f2f2f2; }
+  .shot svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+  #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 3; padding: 8px 14px;
+    border-radius: 8px; background: #1f1f1f; color: #fff; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  #toast.show { opacity: 1; }
+  #panel svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  #panel hr { width: 24px; margin: 4px 0; border: 0; border-top: 1px solid #e3e3e3; }
+  #credit { position: fixed; right: 16px; bottom: 12px; z-index: 2; opacity: .5; font-size: 12px; color: #333; pointer-events: none; }
+  #zoom { font-size: 11px; color: #666; font-variant-numeric: tabular-nums; padding: 2px 0; }
+
+  #canvas { position: relative; height: 100%; overflow: hidden; cursor: default;
+    background: #ececec radial-gradient(#c9c9c9 1px, transparent 1px) 0 0 / 20px 20px; }
+  #canvas.hand { cursor: grab; }
+  #canvas.panning { cursor: grabbing; }
+  #canvas.hand iframe, #canvas.panning iframe { pointer-events: none; }
+
+  #stage { position: absolute; left: 0; top: 0; transform-origin: 0 0; display: flex; align-items: flex-end; gap: 160px; padding: 40px; }
+  #stage.anim { transition: transform .3s ease; }
+
+  .device { display: flex; flex-direction: column; align-items: center; }
+  .label { margin-bottom: 24px; padding: 6px 12px; border: 0; background: transparent; font: inherit; font-size: 22px; color: #444; cursor: pointer; }
+  .label span { color: #888; margin-left: 8px; }
+  .body { position: relative; background: #0b0b0c; box-shadow: 0 30px 70px rgba(0,0,0,.22); }
+  .screen { position: relative; overflow: hidden; background: #fff; }
+  iframe { display: block; border: 0; background: #fff; }
+
+  /* Metal rim + side buttons shared by phone and tablet */
+  .phone .body, .tablet .body {
+    border: 5px solid transparent;
+    background: linear-gradient(#0b0b0c, #0b0b0c) padding-box,
+                linear-gradient(145deg, #e2e2e6, #8b8b90 28%, #ececf0 50%, #7a7a7f 74%, #d2d2d6) border-box;
+  }
+  .phone .body::before, .phone .body::after, .tablet .body::before, .tablet .body::after {
+    content: ""; position: absolute; background: #9d9da2;
+  }
+
+  /* Status / menu bar (filled by viewer.js, colored from the site's theme) */
+  .status { position: relative; display: flex; justify-content: space-between; align-items: center; background: #fff; color: #000; font-weight: 600; }
+  .status .icons { display: flex; gap: 6px; align-items: center; }
+  .status svg { display: block; fill: currentColor; }
+  .home { position: absolute; left: 50%; bottom: 8px; height: 5px; border-radius: 3px; background: rgba(0,0,0,.8); pointer-events: none; }
+
+  /* Laptop 1440 x 900 (menu bar 32 + page 868) */
+  .laptop .body { padding: 16px 16px 20px; border-radius: 26px 26px 6px 6px;
+    border: 3px solid transparent;
+    background: linear-gradient(#0d0d0e, #0d0d0e) padding-box,
+                linear-gradient(#d6d7da, #a9aaae) border-box; box-shadow: none; }
+  .laptop .screen { border-radius: 10px 10px 2px 2px; }
+  .laptop .status { height: 32px; padding: 0 18px; font-size: 14px; font-weight: 500; justify-content: flex-end; }
+  .laptop .status .icons { gap: 14px; }
+  .laptop .status::after { content: ""; position: absolute; left: 50%; top: 0; width: 200px; height: 32px; margin-left: -100px;
+    border-radius: 0 0 14px 14px; background: #0d0d0e; }
+  .laptop iframe { width: 1440px; height: 868px; }
+  .laptop .base { position: relative; width: 1780px; height: 30px;
+    border-radius: 3px 3px 140px 140px / 3px 3px 30px 30px;
+    background: linear-gradient(#eef0f2 0 4px, #d3d5d8 4px, #b7b9bd 55%, #8c8e92); }
+  .laptop .base::before { content: ""; position: absolute; left: 50%; top: 0; width: 240px; height: 10px; margin-left: -120px;
+    border-radius: 0 0 14px 14px; background: linear-gradient(#a9abaf, #c7c9cc); }
+  .laptop .base::after { content: ""; position: absolute; left: 6%; right: 6%; bottom: -14px; height: 14px;
+    border-radius: 50%; background: rgba(0,0,0,.22); filter: blur(8px); z-index: -1; }
+
+  /* Tablet 820 x 1180 (status bar 28 + page 1152): iPad-style flat aluminium edge, even bezel, top camera */
+  .tablet .body { padding: 20px; border-radius: 44px; border-width: 4px;
+    background: linear-gradient(#0b0b0c, #0b0b0c) padding-box,
+                linear-gradient(#e4e5e8, #c3c4c8 50%, #dcdde0) border-box; }
+  .tablet .body::before { top: -8px; right: 90px; width: 60px; height: 4px; border-radius: 2px 2px 0 0; background: #b9babe; }
+  .tablet .body::after { right: -8px; top: 110px; width: 4px; height: 150px; border-radius: 0 2px 2px 0;
+    background: linear-gradient(#b9babe 0 64px, transparent 64px 82px, #b9babe 82px); }
+  .tablet .cam { position: absolute; left: 50%; top: 7px; width: 7px; height: 7px; margin-left: -3.5px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #3a3d4a, #121318 70%); }
+  .tablet .screen { border-radius: 24px; }
+  .tablet .status { height: 28px; padding: 0 22px 0 28px; font-size: 13px; }
+  .tablet .status .icons span { font-size: 12px; margin-right: -2px; }
+  .tablet iframe { width: 820px; height: 1152px; }
+  .tablet .home { width: 300px; margin-left: -150px; }
+
+  /* Phone 390 x 844 (status bar 54 + page 790) */
+  .phone .body { padding: 12px; border-radius: 66px; }
+  .phone .body::before { left: -9px; top: 140px; width: 4px; height: 215px; border-radius: 2px 0 0 2px;
+    background: linear-gradient(#9d9da2 0 32px, transparent 32px 70px, #9d9da2 70px 135px, transparent 135px 150px, #9d9da2 150px); }
+  .phone .body::after { right: -9px; top: 220px; width: 4px; height: 100px; border-radius: 0 2px 2px 0; }
+  .phone .screen { border-radius: 54px; }
+  .phone .status { height: 54px; padding: 4px 30px 0 46px; font-size: 17px; }
+  .phone .status::after { content: ""; position: absolute; left: 50%; top: 11px; width: 124px; height: 36px; margin-left: -62px; border-radius: 20px; background: #000; }
+  .phone iframe { width: 390px; height: 790px; }
+  .phone .home { width: 136px; margin-left: -68px; }
+</style>
+</head>
+<body>
+<nav id="panel">
+  <button data-go="laptop" title="Go to laptop"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 19h20"/></svg></button>
+  <button data-go="tablet" title="Go to tablet"><svg viewBox="0 0 24 24"><rect x="5" y="2.5" width="14" height="19" rx="2"/><path d="M11 18.5h2"/></svg></button>
+  <button data-go="phone" title="Go to phone"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg></button>
+  <button id="focus" title="Focus mode: one device, fit to window (Esc to close)"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M10 20H4v-6M20 4l-6.5 6.5M4 20l6.5-6.5"/></svg></button>
+  <button id="fit" title="Show all devices (Shift+1)"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+  <hr>
+  <button id="in" title="Zoom in"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+  <span id="zoom">100%</span>
+  <button id="out" title="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+  <hr>
+  <button id="reload" title="Reload all devices"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7M20 4v5h-5"/></svg></button>
+  <button id="exit" title="Exit preview (or click the extension icon)"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+</nav>
+<div id="credit">Developed by Lakshay</div>
+<div id="toast"></div>
+
+<main id="canvas">
+  <div id="stage">
+    <div class="device laptop">
+      <button class="shot" title="Copy a screenshot of this device"><svg viewBox="0 0 24 24"><path d="M3 8.5A1.5 1.5 0 0 1 4.5 7H7l1.5-2.5h7L17 7h2.5A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/><circle cx="12" cy="12.5" r="3.5"/></svg></button>
+      <button class="label" title="Zoom to laptop">Laptop<span>1440 × 900</span></button>
+      <div class="body"><div class="screen"><div class="status"></div><iframe name="laptop"></iframe></div></div>
+      <div class="base"></div>
+    </div>
+    <div class="device tablet">
+      <button class="shot" title="Copy a screenshot of this device"><svg viewBox="0 0 24 24"><path d="M3 8.5A1.5 1.5 0 0 1 4.5 7H7l1.5-2.5h7L17 7h2.5A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/><circle cx="12" cy="12.5" r="3.5"/></svg></button>
+      <button class="label" title="Zoom to tablet">Tablet<span>820 × 1180</span></button>
+      <div class="body"><i class="cam"></i><div class="screen"><div class="status"></div><iframe name="tablet"></iframe><div class="home"></div></div></div>
+    </div>
+    <div class="device phone">
+      <button class="shot" title="Copy a screenshot of this device"><svg viewBox="0 0 24 24"><path d="M3 8.5A1.5 1.5 0 0 1 4.5 7H7l1.5-2.5h7L17 7h2.5A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/><circle cx="12" cy="12.5" r="3.5"/></svg></button>
+      <button class="label" title="Zoom to phone">Phone<span>390 × 844</span></button>
+      <div class="body"><div class="screen"><div class="status"></div><iframe name="phone"></iframe><div class="home"></div></div></div>
+    </div>
+  </div>
+</main>
+
+<script src="viewer.js"></script>
+</body>
+</html>
