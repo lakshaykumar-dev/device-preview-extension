@@ -255,12 +255,34 @@ for (const btn of document.querySelectorAll('.shot')) {
 }
 
 // ---------- navigation sync ----------
+// Strip frame-blocking headers: rule 2t for frames in this tab, rule 2t+1 for the site's own
+// service worker (a PWA's worker fetches the page itself, so that request has no tab: tabId -1).
+// ponytail: removes the whole CSP header; rewrite just frame-ancestors if a site needs its CSP intact.
+// ponytail: the worker rule also applies to that host in other tabs while the preview is open.
+const strip = { type: 'modifyHeaders', responseHeaders: [
+  { header: 'x-frame-options', operation: 'remove' },
+  { header: 'content-security-policy', operation: 'remove' },
+] };
+let ruleHost;
+function rules(url) {
+  const host = new URL(url).hostname;
+  if (host === ruleHost) return Promise.resolve();
+  ruleHost = host;
+  return chrome.declarativeNetRequest.updateSessionRules({
+    removeRuleIds: [tabId * 2, tabId * 2 + 1],
+    addRules: [
+      { id: tabId * 2, priority: 1, action: strip, condition: { tabIds: [tabId], resourceTypes: ['sub_frame'] } },
+      { id: tabId * 2 + 1, priority: 1, action: strip, condition: { tabIds: [-1], requestDomains: [host] } },
+    ],
+  });
+}
+
 function go(url, skipFrame) {
   current = url;
   // Keep ?u= current so Exit / the extension icon / a reload return to this page.
   history.replaceState(null, '', '?u=' + encodeURIComponent(url));
   document.title = 'Device Preview – ' + url.replace(/^https?:\/\//, '');
-  for (const f of frames) if (f.name !== skipFrame) f.src = url;
+  rules(url).then(() => { for (const f of frames) if (f.name !== skipFrame) f.src = url; });
 }
 
 // content.js in each device frame reports its URL; mirror it to the other two.
@@ -277,23 +299,14 @@ document.getElementById('exit').onclick = () => current && location.replace(curr
 
 (async () => {
   ({ id: tabId, windowId } = await chrome.tabs.getCurrent());
-  // Strip frame-blocking headers, but only for frames inside this viewer tab.
-  // ponytail: removes the whole CSP header for framed pages; rewrite just frame-ancestors if a site needs its CSP intact.
-  await chrome.declarativeNetRequest.updateSessionRules({
-    removeRuleIds: [tabId],
-    addRules: [{
-      id: tabId,
-      priority: 1,
-      action: {
-        type: 'modifyHeaders',
-        responseHeaders: [
-          { header: 'x-frame-options', operation: 'remove' },
-          { header: 'content-security-policy', operation: 'remove' },
-        ],
-      },
-      condition: { tabIds: [tabId], resourceTypes: ['sub_frame'] },
-    }],
-  });
+  // Header stripping only works on sites the extension has access to. If site access is set to
+  // "On click" or "On specific sites", ask once for all sites (needed for login redirects too).
+  const all = { origins: ['<all_urls>'] };
+  const grant = document.getElementById('grant');
+  if (!(await chrome.permissions.contains(all))) grant.hidden = false;
+  grant.onclick = async () => {
+    if (await chrome.permissions.request(all)) { grant.hidden = true; go(current); }
+  };
   fit(stage, false);
   const u = new URLSearchParams(location.search).get('u');
   if (u) go(u);

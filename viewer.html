@@ -28,6 +28,10 @@
   #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 3; padding: 8px 14px;
     border-radius: 8px; background: #1f1f1f; color: #fff; opacity: 0; transition: opacity .2s; pointer-events: none; }
   #toast.show { opacity: 1; }
+  #grant { position: fixed; left: 50%; top: 16px; transform: translateX(-50%); z-index: 3; padding: 10px 16px; border: 1px solid #e3e3e3;
+    border-radius: 8px; background: #fff; color: #1f1f1f; font: inherit; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+  #grant[hidden] { display: none; }
+  #grant b { margin-left: 8px; text-decoration: underline; }
   #panel svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   #panel hr { width: 24px; margin: 4px 0; border: 0; border-top: 1px solid #e3e3e3; }
   #credit { position: fixed; right: 16px; bottom: 12px; z-index: 2; opacity: .5; font-size: 12px; color: #333; pointer-events: none; }
@@ -128,6 +132,7 @@
 </nav>
 <div id="credit">Developed by Lakshay</div>
 <div id="toast"></div>
+<button id="grant" hidden>This extension can't read this site yet, so sites that block framing stay blank. <b>Allow access to all sites</b></button>
 
 <main id="canvas">
   <div id="stage">

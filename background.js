@@ -1,5 +1,5 @@
 const viewer = chrome.runtime.getURL('viewer.html');
-const dropRule = (tabId) => chrome.declarativeNetRequest.updateSessionRules({ removeRuleIds: [tabId] });
+const dropRule = (tabId) => chrome.declarativeNetRequest.updateSessionRules({ removeRuleIds: [tabId * 2, tabId * 2 + 1] });
 
 // Icon toggles preview in the same tab: site -> viewer, viewer -> back to the page it was showing.
 chrome.action.onClicked.addListener((tab) => {

@@ -1,6 +1,13 @@
 // Runs in every frame, but only does anything inside a device frame of our viewer page.
 const ao = location.ancestorOrigins;
 if (ao && ao.length === 1 && ao[0] === 'chrome-extension://' + chrome.runtime.id) {
+  // Windows renders text with ClearType (coloured fringes), which looks wrong once the frame is
+  // scaled on the canvas and in screenshots. Chrome only uses ClearType on fully opaque layers,
+  // so an invisible 0.1% opacity switches the page to clean greyscale antialiasing.
+  const aa = document.createElement('style');
+  aa.textContent = 'html{opacity:.999!important}';
+  document.documentElement.append(aa);
+
   // Forward Ctrl to the viewer so the hand tool works even when this page has focus.
   const hand = (on) => chrome.runtime.sendMessage({ hand: on }).catch(() => {});
   addEventListener('keydown', (e) => { if (e.key === 'Control' && !e.repeat) hand(true); }, true);
