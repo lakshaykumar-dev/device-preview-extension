@@ -17,12 +17,30 @@ All three devices run the real site with your normal Chrome cookies and storage,
 
 ## Install
 
-1. Download `device-preview-<version>.zip` from the latest release and unzip it.
-2. Open `chrome://extensions` and turn on **Developer mode**.
-3. Click **Load unpacked** and select the unzipped `device-preview` folder.
-4. Optionally, pin the extension to the toolbar.
+The extension isn't on the Chrome Web Store, so you load it from the release zip. These steps also work in Edge (`edge://extensions`) and other Chromium browsers.
 
-To update, replace the folder with the new release and click the reload icon on the extension's card.
+1. **Download** `device-preview-<version>.zip` from the [latest release](../../releases/latest).
+2. **Unzip it** somewhere permanent, for example `Documents\device-preview`. Chrome loads the extension from this folder every time it starts, so don't delete or move it later.
+3. **Open the extensions page:** type `chrome://extensions` in the address bar and press Enter.
+4. **Turn on Developer mode** with the switch at the top-right.
+5. **Load it:** click **Load unpacked** and select the unzipped `device-preview` folder, the one that contains `manifest.json`.
+6. **Give it access to all sites:** click **Details** on the Device Preview card and set **Site access** to **On all sites**. Without this, most sites stay blank in the devices.
+7. **Pin it:** click the puzzle-piece icon in the toolbar, then the pin next to Device Preview.
+
+Now open any website and click the Device Preview icon.
+
+### Update
+
+1. Download the new zip and unzip it over the same folder, replacing the old files.
+2. On `chrome://extensions`, click the reload icon on the Device Preview card.
+3. Reload any open preview tabs.
+
+### If something doesn't work
+
+- **Devices stay grey:** check that Site access is set to **On all sites** (step 6). If that option is greyed out, your company's Chrome policy blocks it.
+- **"Developer mode extensions" warning when Chrome starts:** this is normal for extensions loaded from a folder. Close it.
+- **The icon is missing:** it's in the puzzle-piece menu; pin it (step 7).
+- **The icon does nothing:** it only works on `http` and `https` pages, not on `chrome://` pages or the new tab page.
 
 ## Usage
 
@@ -66,6 +84,7 @@ content.js      runs only inside the device frames: reports URL, theme colour an
 viewer.html     the canvas, device frames and panel
 viewer.js       pan and zoom, focus mode, navigation sync, screenshots
 icons/          toolbar and store icons (16, 32, 48, 128 px)
+INSTALL.txt     plain-text install steps, included in the release zip
 ```
 
 ---

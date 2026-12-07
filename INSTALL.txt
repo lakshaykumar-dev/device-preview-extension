@@ -1,0 +1,46 @@
+DEVICE PREVIEW - HOW TO INSTALL
+================================
+
+Works in Chrome, Edge and other Chromium browsers.
+
+1. Keep this folder somewhere permanent, for example Documents\device-preview.
+   Chrome loads the extension from this folder every time it starts,
+   so don't delete or move it later.
+
+2. Open the extensions page: type chrome://extensions in the address bar
+   (edge://extensions in Edge) and press Enter.
+
+3. Turn on "Developer mode" with the switch at the top-right.
+
+4. Click "Load unpacked" and select this folder (the one that contains
+   manifest.json).
+
+5. Click "Details" on the Device Preview card and set "Site access" to
+   "On all sites". Without this, most sites stay blank in the devices.
+
+6. Pin it: click the puzzle-piece icon in the toolbar, then the pin next
+   to Device Preview.
+
+Now open any website and click the Device Preview icon.
+Click it again, or Exit in the side panel, to go back.
+
+
+UPDATE
+------
+1. Unzip the new release over this folder, replacing the old files.
+2. On chrome://extensions, click the reload icon on the Device Preview card.
+3. Reload any open preview tabs.
+
+
+IF SOMETHING DOESN'T WORK
+-------------------------
+- Devices stay grey: set Site access to "On all sites" (step 5). If that
+  option is greyed out, your company's Chrome policy blocks it.
+- "Developer mode extensions" warning when Chrome starts: normal for
+  extensions loaded from a folder. Close it.
+- The icon does nothing: it only works on http and https pages, not on
+  chrome:// pages or the new tab page.
+
+See README.md for features and usage.
+
+Developed by Lakshay
